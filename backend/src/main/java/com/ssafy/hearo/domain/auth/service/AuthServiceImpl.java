@@ -81,11 +81,18 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
+    @Transactional
     public CustomerLoginResponse customerLogin(CustomerLoginRequest request) {
-        // Find customer - must already exist in DB
+
+        // Find or create customer
         Customer customer = customerRepository.findByNameAndPhone(request.name(), request.phone())
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "등록되지 않은 고객입니다: " + request.name() + " / " + request.phone()));
+                .orElseGet(() -> {
+                    Customer newCustomer = Customer.builder()
+                            .name(request.name())
+                            .phone(request.phone())
+                            .build();
+                    return customerRepository.save(newCustomer);
+                });
 
         // Generate access token for customer
         String accessToken = jwtTokenProvider.generateCustomerAccessToken(
